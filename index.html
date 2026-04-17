@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>XRAYTING ARCHIVE</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap');
+
+        :root {
+            --bg-color: #0f0f13;
+            --card-color: #1c1c24;
+            --accent-color: #7b2cbf; /* Фиолетовый неон в стиле твоего лого */
+            --text-main: #ffffff;
+            --text-muted: #8e8e93;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Montserrat', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-weight: 800;
+            font-size: 24px;
+            margin: 0;
+            background: linear-gradient(90deg, #00f2fe 0%, #4facfe 50%, #7b2cbf 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .form-group {
+            background-color: var(--card-color);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid #333;
+            color: var(--text-main);
+            font-size: 18px;
+            font-family: 'Montserrat', sans-serif;
+            padding: 8px 0;
+            outline: none;
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+        }
+
+        input:focus { border-bottom: 2px solid var(--accent-color); }
+
+        .category-tabs, .rating-tabs {
+            display: flex;
+            gap: 10px;
+            background: #2a2a35;
+            padding: 5px;
+            border-radius: 12px;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px 0;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .tab.active { background: var(--accent-color); color: white; }
+        
+        /* Скрываем поле серий по умолчанию */
+        #episodes-group { display: none; }
+
+        .main-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #7b2cbf, #4facfe);
+            color: white;
+            border: none;
+            padding: 18px;
+            font-size: 16px;
+            font-weight: 800;
+            border-radius: 16px;
+            margin-top: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(123, 44, 191, 0.4);
+        }
+
+        .main-btn:active { transform: scale(0.98); }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>XRAYTING ARCHIVE</h1>
+    </div>
+
+    <div class="form-group">
+        <label>Название тайтла</label>
+        <input type="text" id="title" placeholder="Например: Драйв" autocomplete="off">
+    </div>
+
+    <div class="form-group">
+        <label>Категория</label>
+        <div class="category-tabs" id="cat-tabs">
+            <div class="tab active" data-val="🎬 Фильмы">🎬 Фильм</div>
+            <div class="tab" data-val="📺 Сериалы">📺 Сериал</div>
+            <div class="tab" data-val="🎮 Игры">🎮 Игра</div>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>Оценка</label>
+        <div class="rating-tabs" id="rate-tabs">
+            <div class="tab active" data-val="🏆">🏆</div>
+            <div class="tab" data-val="🔥">🔥</div>
+            <div class="tab" data-val="👍">👍</div>
+            <div class="tab" data-val="🍿">🍿</div>
+            <div class="tab" data-val="🗑">🗑</div>
+        </div>
+    </div>
+
+    <div class="form-group" id="episodes-group">
+        <label>Количество серий</label>
+        <input type="number" id="episodes" placeholder="0">
+    </div>
+
+    <div class="form-group">
+        <label>Затраченное время</label>
+        <input type="text" id="duration" placeholder="Например: 1.45" autocomplete="off">
+    </div>
+
+    <button class="main-btn" id="submit-btn">ДОБАВИТЬ В АРХИВ</button>
+
+    <script>
+        // Инициализация Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Разворачиваем на весь экран
+
+        let selectedCategory = "🎬 Фильмы";
+        let selectedRating = "🏆";
+
+        // Логика переключения категорий
+        document.querySelectorAll('#cat-tabs .tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('#cat-tabs .tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                selectedCategory = this.getAttribute('data-val');
+                
+                // Показываем поле "Серии", если выбран Сериал
+                if(selectedCategory === "📺 Сериалы") {
+                    document.getElementById('episodes-group').style.display = 'block';
+                } else {
+                    document.getElementById('episodes-group').style.display = 'none';
+                    document.getElementById('episodes').value = '';
+                }
+            });
+        });
+
+        // Логика переключения оценок
+        document.querySelectorAll('#rate-tabs .tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('#rate-tabs .tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                selectedRating = this.getAttribute('data-val');
+            });
+        });
+
+        // Отправка данных обратно в бота
+        document.getElementById('submit-btn').addEventListener('click', () => {
+            const title = document.getElementById('title').value;
+            const duration = document.getElementById('duration').value;
+            const episodes = document.getElementById('episodes').value || 0;
+
+            if(!title) {
+                tg.showAlert("Напиши название!");
+                return;
+            }
+
+            const data = {
+                title: title,
+                category: selectedCategory,
+                rating: selectedRating,
+                duration: duration,
+                episodes: episodes
+            };
+
+            // Отправляем JSON строку в бота и закрываем окно
+            tg.sendData(JSON.stringify(data));
+        });
+    </script>
+</body>
+</html>
